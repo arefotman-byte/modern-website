@@ -283,7 +283,7 @@ All output is in [`docs/security-evidence/`](security-evidence/).
 | osv-scanner 2.7.1 | 142 packages, no issues found | `osv-scanner.txt` |
 | gitleaks 8.30.1, git history (all 3 commits, including this one) | no leaks found (re-run in CI on every push). The first run flagged the CI's deliberately fake `SENTINEL` values; they are now allowlisted by that marker only | `gitleaks-history.json` |
 | gitleaks, working tree | no leaks found. Config allows exactly the two fake test strings (`whsec_testsecret…`, `whsec_e2esecret…`), the `SENTINEL` marker, and gitignored build folders | `gitleaks-worktree.json`, `../.gitleaks.toml` |
-| Semgrep 1.187.0 (p/default, p/typescript, p/nextjs, p/secrets) | 219 rules on 43 files, including every file in `app/` and `lib/`: **0 findings** | `semgrep.txt`, `semgrep-scanned-files.txt` |
+| Semgrep 1.187.0 (p/default, p/typescript, p/nextjs, p/secrets) | First CI run: **6 blocking findings**. The workflow referenced GitHub Actions by movable tags (`actions/checkout@v4`, …), which their owner can silently repoint, a real supply-chain risk. My earlier local run predated the workflow file. Fixed by pinning each action to the full commit SHA GitHub had resolved (read from our own CI log), and the ZAP image by digest. After the fix: 254 rules on 47 files, including every file in `app/` and `lib/`: **0 findings** | `semgrep.txt`, `semgrep-scanned-files.txt` |
 | OWASP ZAP baseline (stable) against the production build | **61 PASS, 0 FAIL, 1 WARN**: 10109 "Modern Web Application" (informational: suggests an AJAX spider) | `zap-baseline.txt`, `zap-baseline.json` |
 | Type check | clean | `test-run.txt` |
 | Unit + integration (real Postgres 16) | **55 passed** | `test-run.txt` |
@@ -303,7 +303,7 @@ All output is in [`docs/security-evidence/`](security-evidence/).
 - **ZAP coverage.** The baseline only crawls pages and runs passive rules. The API is covered by the HTTP tests instead. No active scan was run.
 - **Mutation testing is targeted**: 14 hand-written mutants for the invariants above, not an exhaustive tool run.
 - **Concurrency** is proven on one Postgres 16 server; a serverless pooler (Neon, Supabase) is not tested.
-- **The CI workflow** (`.github/workflows/ci.yml`) mirrors every command above but had not yet run on GitHub when this was written.
+- **CI on GitHub** ([first run](https://github.com/arefotman-byte/modern-website/actions/runs/46479387927)): the invariants job (typecheck, 55 tests, build, bundle scan, 11 HTTP tests, 14/14 mutants), gitleaks, osv-scanner and the ZAP baseline all passed on GitHub's machines; Semgrep failed on the pinning issue above, since fixed. Not pinned yet: the `postgres:16` service image tag (Docker Hub rate-limited this session).
 
 ---
 
