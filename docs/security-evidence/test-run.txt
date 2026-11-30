@@ -1,0 +1,29 @@
+== typecheck
+ok
+== unit+integration
+ Test Files  7 passed (7)
+      Tests  55 passed (55)
+== build
+ok
+== bundle secrets
+ok: 9 client files scanned, 7 secret sentinels and 4 key patterns absent
+== e2e
+  ✓   4 tests/e2e/api.spec.ts:97:3 › I1 tampered checkout requests › wrong content type, foreign origin, oversized body and failed bot check are refused (47ms)
+[WebServer] {"level":"warn","msg":"webhook rejected","reason":"signature verification failed"}
+  11 passed (4.3s)
+== mutants
+killed  M1  I2 reserve without the stock check (oversell)
+killed  M2  I3 accept webhooks without verifying the signature
+killed  M3  I1 mark paid without comparing the charged amount
+killed  M4  I7 allow any status change (late events move orders backwards)
+killed  M5  I3 process the same webhook event twice
+killed  M6  I4 expire orders without releasing their stock
+killed  M7  I4 release stock without asking the provider whether it was paid
+killed  M8  I6 unlimited code guesses
+killed  M9  I6 codes never expire
+killed  M10  I6 send codes to any country (SMS pumping)
+killed  M11  I6 codes can be reused
+killed  M12  I1 silently accept price fields sent by the browser
+killed  M13  I8 treat our own stock write-back as an owner edit
+killed  M14  I4 abandoned cash orders hold bottles until the next scheduled sweep
+mutants killed: 14, survived or errored: 0

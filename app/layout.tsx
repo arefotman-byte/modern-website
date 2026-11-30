@@ -1,16 +1,15 @@
 import type { Metadata } from 'next';
-import './globals.css';
+import { headers } from 'next/headers';
 
 export const metadata: Metadata = {
-  title: 'DriveLux | Premium Cars for Every Journey',
-  description: 'Modern luxury and performance car marketplace.',
+  title: 'Perfume shop',
+  description: 'Genuine designer perfumes.',
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // Reading request headers makes every page dynamically rendered, which the
+  // per-request CSP nonce in proxy.ts requires.
+  await headers();
   return (
     <html lang="en">
       <body>{children}</body>

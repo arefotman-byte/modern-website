@@ -1,0 +1,103 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  invariants:
+    name: Invariant tests (I1-I8), bundle secrets, mutation check
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: shop
+          POSTGRES_PASSWORD: shop
+          POSTGRES_DB: shop_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U shop"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://shop:shop@127.0.0.1:5432/shop_test
+      E2E_DATABASE_URL: postgres://shop:shop@127.0.0.1:5432/shop_e2e
+      # Sentinel values: if any of these strings shows up in the browser bundle, the build fails (I5).
+      STRIPE_SECRET_KEY: sk_test_SENTINELstripekey0001
+      STRIPE_WEBHOOK_SECRET: whsec_SENTINELwebhook0001
+      TURNSTILE_SECRET_KEY: SENTINEL-turnstile-0001
+      OTP_PEPPER: SENTINEL-otp-pepper-0001-0001-0001-0001
+      CRON_SECRET: SENTINEL-cron-secret-0001-0001-0001-0001
+      TWILIO_AUTH_TOKEN: SENTINEL-twilio-0001
+      DATABASE_URL: postgres://sentinel:SENTINELdbpass0001@db.invalid/shop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: psql postgres://shop:shop@127.0.0.1:5432/shop_test -c 'CREATE DATABASE shop_e2e'
+      - name: Unit and integration tests against real Postgres
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: No secret in files sent to browsers (I5)
+        run: REQUIRE_SENTINELS=1 npm run check:bundle-secrets
+      - name: HTTP-level tests against the production build
+        run: npm run test:e2e
+      - name: Mutation check (every invariant test must catch its deliberate bug)
+        run: npm run check:mutants
+
+  scanners:
+    name: gitleaks, osv-scanner, Semgrep
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for gitleaks
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache: false
+      - name: gitleaks (whole git history)
+        run: |
+          go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          "$(go env GOPATH)/bin/gitleaks" git . --config .gitleaks.toml --redact --no-banner
+      - name: osv-scanner (known vulnerabilities in dependencies)
+        run: |
+          go install github.com/google/osv-scanner/v2/cmd/osv-scanner@v2.7.1
+          "$(go env GOPATH)/bin/osv-scanner" scan source --lockfile package-lock.json
+      - name: Semgrep
+        run: |
+          pipx install semgrep==1.187.0
+          semgrep scan --config p/default --config p/typescript --config p/nextjs --config p/secrets \
+            --metrics=off --error --exclude node_modules --exclude docs/security-evidence
+
+  zap:
+    name: OWASP ZAP baseline
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Start the production server
+        run: |
+          npx next start -p 3100 &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:3100/ && exit 0; sleep 1; done; exit 1
+      - name: ZAP baseline (fails on any FAIL rule)
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network host -v "$PWD/zap:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:3100 -J zap-baseline.json -I

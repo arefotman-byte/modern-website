@@ -1,0 +1,14 @@
+semgrep 1.187.0, rulesets: p/default p/typescript p/nextjs p/secrets
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 0 (0 blocking)
+ • Rules run: 219
+ • Targets scanned: 43
+ • Parsed lines: ~100.0%
+ • Scan skipped: 
+   ◦ Matching --exclude patterns: 4
+   ◦ Files matching .semgrepignore patterns: 11
+ • Scan was limited to files tracked by git
+ • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 219 rules on 43 files: 0 findings.

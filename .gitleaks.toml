@@ -1,0 +1,17 @@
+# gitleaks configuration: default rules, plus the narrowest possible exceptions.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fake webhook secrets used only by tests against the local mock (tests/mock-services). Never valid at Stripe."
+regexTarget = "match"
+regexes = ['''whsec_(test|e2e)secret0123456789''']
+
+[[allowlists]]
+description = "Deliberately fake SENTINEL values in CI: the bundle scan fails if any of them reaches a browser file."
+regexTarget = "match"
+regexes = ['''SENTINEL''']
+
+[[allowlists]]
+description = "Build output and dependencies are gitignored and never committed; only relevant to local `gitleaks dir` runs."
+paths = ['''^\.next/''', '''^node_modules/''', '''^test-results/''']

@@ -1,0 +1,5 @@
+Starting filesystem walk for root: /
+Scanned /home/user/modern-website/package-lock.json file and found 142 packages
+End status: 0 dirs visited, 1 inodes visited, 1 Extract calls, 5.904941ms elapsed, 5.90506ms wall time
+
+No issues found
